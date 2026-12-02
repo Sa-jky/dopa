@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>脳汁バズりルーレット!! HYPER DOPAMINE</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg-void: #05020c;
+    --bg-panel: rgba(14, 7, 29, 0.88);
+    --neon-pink: #ff1e8a;
+    --neon-cyan: #00f5ff;
+    --neon-yellow: #ffe600;
+    --neon-purple: #b537ff;
+    --neon-green: #00ff88;
+    --text-white: #ffffff;
+    --text-dim: #b8a8d8;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    background-color: var(--bg-void);
+    color: var(--text-white);
+    font-family: "Inter", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+    overflow-x: hidden;
+    touch-action: manipulation;
+  }
+
+  /* スクロールするサイバーネオングリッド背景 */
+  .cyber-grid-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 20%, rgba(255, 30, 138, 0.22), transparent 55%),
+      radial-gradient(circle at 18% 80%, rgba(0, 245, 255, 0.16), transparent 50%),
+      radial-gradient(circle at 82% 75%, rgba(181, 55, 255, 0.18), transparent 50%),
+      linear-gradient(180deg, #070212 0%, #030108 100%);
+    overflow: hidden;
+  }
+
+  .cyber-grid-bg::before {
+    content: "";
+    position: absolute;
+    inset: -100%;
+    background-image:
+      linear-gradient(to right, rgba(0, 245, 255, 0.12) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 30, 138, 0.12) 1px, transparent 1px);
+    background-size: 46px 46px;
+    transform: perspective(500px) rotateX(48deg);
+    animation: gridScroll 5.5s linear infinite;
+  }
+
+  @keyframes gridScroll {
+    0% { transform: perspective(500px) rotateX(48deg) translateY(0); }
+    100% { transform: perspective(500px) rotateX(48deg) translateY(46px); }
+  }
+
+  /* フィーバー時のレインボー＆ネオンフラッシュ */
+  body.fever-mode .cyber-grid-bg::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(125deg,
+      rgba(255, 30, 138, 0.24),
+      rgba(255, 230, 0, 0.22),
+      rgba(0, 245, 255, 0.24),
+      rgba(181, 55, 255, 0.24)
+    );
+    background-size: 300% 300%;
+    animation: rainbowFlash 0.9s ease infinite alternate;
+    pointer-events: none;
+  }
+
+  @keyframes rainbowFlash {
+    0% { background-position: 0% 50%; filter: hue-rotate(0deg); }
+    100% { background-position: 100% 50%; filter: hue-rotate(360deg); }
+  }
+
+  /* 画面シェイク演出 */
+  .shake-micro { animation: shakeMicro 0.12s linear; }
+  .shake-heavy { animation: shakeHeavy 0.28s cubic-bezier(.36,.07,.19,.97); }
+  .shake-rush { animation: shakeRush 0.1s infinite linear; }
+
+  @keyframes shakeMicro {
+    0%, 100% { transform: translate(0, 0); }
+    33% { transform: translate(-3px, 2px); }
+    66% { transform: translate(3px, -2px); }
+  }
+
+  @keyframes shakeHeavy {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    20% { transform: translate(-9px, 4px) rotate(-1deg); }
+    40% { transform: translate(9px, -5px) rotate(1deg); }
+    60% { transform: translate(-7px, -3px) rotate(-0.6deg); }
+    80% { transform: translate(7px, 3px) rotate(0.6deg); }
+  }
+
+  @keyframes shakeRush {
+    0% { transform: translate(-2px, 1px); }
+    50% { transform: translate(2px, -1px); }
+    100% { transform: translate(-1px, -2px); }
+  }
+
+  /* 全画面パーティクルCanvas */
+  #fxCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 25;
+    pointer-events: none;
+  }
+
+  /* 確定演出フラッシュ＆カットインバナー */
+  .screen-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 230, 0, 0.7) 45%, rgba(255, 30, 138, 0.45) 100%);
+  }
+
+  .screen-flash.fire {
+    animation: flashBurst 0.45s ease-out forwards;
+  }
+
+  @keyframes flashBurst {
+    0% { opacity: 0.92; }
+    100% { opacity: 0; }
+  }
+
+  .cutin-banner {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 34%;
+    z-index: 35;
+    pointer-events: none;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 14px 10px;
+    background: linear-gradient(90deg, transparent, rgba(255, 30, 138, 0.92), rgba(255, 230, 0, 0.96), rgba(0, 245, 255, 0.92), transparent);
+    border-top: 3px solid #ffffff;
+    border-bottom: 3px solid #ffffff;
+    box-shadow: 0 0 40px rgba(255, 230, 0, 0.85);
+  }
+
+  .cutin-banner.show {
+    display: flex;
+    animation: cutinSlam 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes cutinSlam {
+    0% { transform: scaleX(0.15) skewX(-16deg); opacity: 0; }
+    20% { transform: scaleX(1.06) skewX(-12deg); opacity: 1; }
+    80% { transform: scaleX(1) skewX(-8deg); opacity: 1; }
+    100% { transform: scaleX(1.25) skewX(-16deg); opacity: 0; }
+  }
+
+  .cutin-text {
+    font-size: clamp(22px, 6.5vw, 38px);
+    font-weight: 900;
+    color: #080214;
+    text-shadow: 0 0 12px #ffffff, 2px 2px 0 #ffffff;
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+
+  /* メイン筐体コンテナ */
+  .cabinet-wrap {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(26px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* トップバー */
+  .top-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-panel);
+    border: 1.5px solid rgba(0, 245, 255, 0.45);
+    box-shadow: 0 0 18px rgba(0, 245, 255, 0.18);
+    border-radius: 16px;
+    padding: 9px 12px;
+  }
+
+  .game-logo {
+    font-size: clamp(13px, 3.6vw, 16px);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink), var(--neon-yellow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.2;
+  }
+
+  .hud-right-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .best-pill {
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--neon-yellow);
+    background: rgba(255, 230, 0, 0.12);
+    border: 1px solid rgba(255, 230, 0, 0.4);
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .icon-btn {
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .icon-btn.off {
+    opacity: 0.5;
+    color: var(--text-dim);
+  }
+
+  /* 残り時間＆脳汁ゲージバー */
+  .timer-card {
+    background: var(--bg-panel);
+    border: 1.5px solid rgba(255, 30, 138, 0.5);
+    border-radius: 16px;
+    padding: 10px 14px;
+    box-shadow: 0 0 22px rgba(255, 30, 138, 0.2);
+  }
+
+  .timer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .timer-label {
+    font-size: 11.5px;
+    font-weight: 900;
+    color: var(--neon-pink);
+  }
+
+  .timer-num {
+    font-size: clamp(20px, 5.5vw, 26px);
+    font-weight: 900;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 12px rgba(255, 230, 0, 0.6);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timer-num.urgent {
+    color: #ff3b5c;
+    animation: urgentPulse 0.35s infinite alternate;
+  }
+
+  @keyframes urgentPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.1); }
+  }
+
+  .gauge-track {
+    width: 100%;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.09);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .gauge-fill.time {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink), var(--neon-yellow));
+    transition: width 0.08s linear;
+  }
+
+  .upgrade-meter-wrap {
+    margin-top: 8px;
+  }
+
+  .upgrade-meter-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--neon-cyan);
+    margin-bottom: 3px;
+  }
+
+  .gauge-fill.upg {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--neon-purple), var(--neon-cyan));
+    transition: width 0.16s ease-out;
+  }
+
+  /* メイン液晶ディスプレイ（脳汁スコア・コンボ・高速リール） */
+  .screen-deck {
+    background: linear-gradient(165deg, rgba(24, 9, 52, 0.94), rgba(9, 4, 22, 0.96));
+    border: 2px solid var(--neon-pink);
+    box-shadow:
+      0 0 28px rgba(255, 30, 138, 0.35),
+      inset 0 0 24px rgba(0, 245, 255, 0.12);
+    border-radius: 22px;
+    padding: 14px 12px;
+    text-align: center;
+    position: relative;
+  }
+
+  body.fever-mode .screen-deck {
+    border-color: var(--neon-yellow);
+    box-shadow:
+      0 0 38px rgba(255, 230, 0, 0.65),
+      0 0 60px rgba(255, 30, 138, 0.45),
+      inset 0 0 28px rgba(255, 230, 0, 0.22);
+  }
+
+  .status-badges {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 24px;
+    margin-bottom: 6px;
+  }
+
+  .mode-chip {
+    font-size: 11px;
+    font-weight: 900;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(0, 245, 255, 0.16);
+    border: 1px solid var(--neon-cyan);
+    color: var(--neon-cyan);
+  }
+
+  .mode-chip.fever {
+    background: linear-gradient(90deg, var(--neon-pink), var(--neon-yellow));
+    border-color: #ffffff;
+    color: #080214;
+    animation: chipBounce 0.3s infinite alternate;
+  }
+
+  .mode-chip.rush {
+    background: linear-gradient(90deg, #ff2a5f, #ffe600);
+    border-color: #ffffff;
+    color: #080214;
+    animation: chipBounce 0.16s infinite alternate;
+  }
+
+  @keyframes chipBounce {
+    from { transform: scale(1); }
+    to { transform: scale(1.07); }
+  }
+
+  .dopamine-sub {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text-dim);
+    letter-spacing: 0.04em;
+  }
+
+  .score-hero {
+    font-size: clamp(32px, 9.5vw, 50px);
+    font-weight: 900;
+    line-height: 1.12;
+    margin: 2px 0 6px;
+    background: linear-gradient(180deg, #ffffff 0%, var(--neon-yellow) 52%, var(--neon-pink) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgba(255, 30, 138, 0.55));
+    font-variant-numeric: tabular-nums;
+    word-break: break-all;
+  }
+
+  .combo-strip {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .combo-val {
+    font-size: clamp(16px, 4.6vw, 21px);
+    color: var(--neon-cyan);
+    text-shadow: 0 0 10px rgba(0, 245, 255, 0.7);
+  }
+
+  .mult-val {
+    font-size: clamp(15px, 4.2vw, 19px);
+    color: var(--neon-yellow);
+    background: rgba(255, 30, 138, 0.25);
+    border: 1px solid var(--neon-pink);
+    padding: 1px 9px;
+    border-radius: 999px;
+  }
+
+  /* 3連爆速リール */
+  .reels-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-bottom: 8px;
+  }
+
+  .reel-slot {
+    background: rgba(4, 2, 12, 0.92);
+    border: 1.5px solid rgba(0, 245, 255, 0.45);
+    border-radius: 14px;
+    padding: 9px 5px;
+    min-height: 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  .reel-slot.spinning {
+    border-color: var(--neon-yellow);
+    box-shadow: inset 0 0 12px rgba(255, 230, 0, 0.35);
+  }
+
+  .reel-slot.hit {
+    border-color: var(--neon-green);
+    box-shadow: 0 0 16px rgba(0, 255, 136, 0.55);
+  }
+
+  .reel-emoji {
+    font-size: clamp(18px, 5vw, 24px);
+    line-height: 1.1;
+  }
+
+  .reel-word {
+    font-size: clamp(11px, 3vw, 13px);
+    font-weight: 900;
+    color: #ffffff;
+    white-space: nowrap;
+  }
+
+  .event-ticker {
+    min-height: 24px;
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--neon-green);
+    text-shadow: 0 0 10px rgba(0, 255, 136, 0.45);
+  }
+
+  /* 連打RUSHバー（RUSH発生時のみ表示） */
+  .rush-box {
+    display: none;
+    background: linear-gradient(90deg, rgba(255, 30, 138, 0.28), rgba(255, 230, 0, 0.28));
+    border: 2px solid var(--neon-yellow);
+    border-radius: 16px;
+    padding: 10px 12px;
+    text-align: center;
+    box-shadow: 0 0 26px rgba(255, 230, 0, 0.45);
+  }
+
+  .rush-box.active {
+    display: block;
+  }
+
+  .rush-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--neon-yellow);
+    margin-bottom: 4px;
+  }
+
+  .rush-stats {
+    font-size: 12px;
+    font-weight: 900;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 即席アップグレード3択バー（ゲージMAX時に即表示） */
+  .upgrade-dock {
+    display: none;
+    background: rgba(18, 7, 40, 0.96);
+    border: 2px solid var(--neon-cyan);
+    box-shadow: 0 0 26px rgba(0, 245, 255, 0.4);
+    border-radius: 18px;
+    padding: 10px;
+  }
+
+  .upgrade-dock.show {
+    display: block;
+    animation: popUpFast 0.18s ease-out;
+  }
+
+  @keyframes popUpFast {
+    from { transform: scale(0.94); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .upgrade-dock-title {
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--neon-cyan);
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .upgrade-3grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .upg-pick-btn {
+    min-height: 56px;
+    padding: 7px 6px;
+    border-radius: 12px;
+    border: 1.5px solid var(--neon-purple);
+    background: linear-gradient(160deg, rgba(181, 55, 255, 0.25), rgba(255, 30, 138, 0.18));
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 900;
+    cursor: pointer;
+    line-height: 1.25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .upg-pick-btn:active {
+    transform: scale(0.95);
+    background: var(--neon-cyan);
+    color: #080214;
+  }
+
+  /* 超デカいメインアクションボタン（親指・マウス連打特化） */
+  .mega-trigger-btn {
+    width: 100%;
+    min-height: 92px;
+    border: 3px solid #ffffff;
+    border-radius: 24px;
+    font-family: inherit;
+    font-size: clamp(22px, 6.2vw, 30px);
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+    background: linear-gradient(135deg, #ff1e8a 0%, #b537ff 52%, #00c8ff 100%);
+    box-shadow:
+      0 0 30px rgba(255, 30, 138, 0.65),
+      0 8px 0 #5b0e47;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: transform 0.05s ease, box-shadow 0.08s ease;
+    touch-action: manipulation;
+  }
+
+  .mega-trigger-btn:active {
+    transform: translateY(5px) scale(0.985);
+    box-shadow:
+      0 0 42px rgba(255, 230, 0, 0.85),
+      0 3px 0 #5b0e47;
+  }
+
+  .mega-trigger-btn.rush-mode {
+    background: linear-gradient(135deg, #ffe600 0%, #ff2a5f 55%, #ff7b00 100%);
+    color: #080214;
+    text-shadow: none;
+    box-shadow:
+      0 0 40px rgba(255, 230, 0, 0.9),
+      0 8px 0 #7c2d12;
+  }
+
+  .mega-sub-hint {
+    font-size: 11px;
+    font-weight: 800;
+    opacity: 0.92;
+  }
+
+  /* ランキングボード */
+  .ranking-card {
+    background: var(--bg-panel);
+    border: 1.5px solid rgba(181, 55, 255, 0.55);
+    box-shadow: 0 0 22px rgba(181, 55, 255, 0.2);
+    border-radius: 18px;
+    padding: 12px 13px;
+  }
+
+  .ranking-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ranking-title-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .ranking-title {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--neon-yellow);
+    letter-spacing: 0.03em;
+  }
+
+  .live-pill {
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 255, 136, 0.55);
+    background: rgba(0, 255, 136, 0.14);
+    color: var(--neon-green);
+  }
+
+  .live-pill.offline {
+    border-color: rgba(255, 230, 0, 0.45);
+    background: rgba(255, 230, 0, 0.12);
+    color: var(--neon-yellow);
+  }
+
+  .ranking-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .reset-rank-btn {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-dim);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .reset-rank-btn:hover {
+    color: #ffffff;
+    border-color: var(--neon-pink);
+  }
+
+  .ranking-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .rank-row {
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(0, 245, 255, 0.16);
+    border-radius: 12px;
+    padding: 7px 10px;
+  }
+
+  .rank-row.is-player {
+    background: linear-gradient(90deg, rgba(255, 30, 138, 0.22), rgba(255, 230, 0, 0.14));
+    border-color: var(--neon-yellow);
+  }
+
+  .rank-medal {
+    font-size: 14px;
+    font-weight: 900;
+    text-align: center;
+    color: var(--neon-cyan);
+  }
+
+  .rank-meta {
+    min-width: 0;
+  }
+
+  .rank-name-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+
+  .you-tag {
+    font-size: 9.5px;
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--neon-yellow);
+    color: #080214;
+  }
+
+  .rank-sub {
+    font-size: 10px;
+    color: var(--text-dim);
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rank-score {
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--neon-yellow);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* リザルト＆即リトライ＆Xシェアカード */
+  .result-modal-card {
+    display: none;
+    background: linear-gradient(165deg, rgba(32, 10, 68, 0.97), rgba(9, 4, 22, 0.98));
+    border: 2.5px solid var(--neon-yellow);
+    box-shadow: 0 0 40px rgba(255, 230, 0, 0.45);
+    border-radius: 22px;
+    padding: 18px 15px;
+    text-align: center;
+  }
+
+  .result-modal-card.show {
+    display: block;
+    animation: popUpFast 0.25s ease-out;
+  }
+
+  .result-rank-title {
+    font-size: clamp(20px, 5.8vw, 27px);
+    font-weight: 900;
+    color: var(--neon-yellow);
+    text-shadow: 0 0 16px rgba(255, 230, 0, 0.65);
+    margin: 4px 0 10px;
+  }
+
+  .result-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .r-stat {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(0, 245, 255, 0.3);
+    border-radius: 13px;
+    padding: 9px 8px;
+  }
+
+  .r-stat-k {
+    font-size: 10.5px;
+    color: var(--text-dim);
+    font-weight: 700;
+  }
+
+  .r-stat-v {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--neon-cyan);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+
+  .online-submit-row {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+
+  .player-name-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(0, 245, 255, 0.45);
+    background: rgba(4, 2, 12, 0.9);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .player-name-input:focus {
+    outline: none;
+    border-color: var(--neon-yellow);
+  }
+
+  .btn-submit-online {
+    min-height: 42px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--neon-green);
+    background: rgba(0, 255, 136, 0.18);
+    color: var(--neon-green);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn-submit-online:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .share-box {
+    background: rgba(4, 2, 12, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px;
+    padding: 10px;
+    text-align: left;
+    font-size: 11.5px;
+    color: #e9d5ff;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+
+  .result-btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .btn-copy-x {
+    min-height: 46px;
+    border-radius: 14px;
+    border: 1.5px solid var(--neon-cyan);
+    background: rgba(0, 245, 255, 0.18);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .btn-open-x {
+    min-height: 46px;
+    border-radius: 14px;
+    border: 1.5px solid #ffffff;
+    background: #090514;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-instant-retry {
+    width: 100%;
+    min-height: 54px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(90deg, var(--neon-yellow), var(--neon-pink));
+    color: #080214;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 0 24px rgba(255, 230, 0, 0.55);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: max(22px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--neon-yellow);
+    color: #080214;
+    font-weight: 900;
+    font-size: 12.5px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 1000;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<!-- サイバーネオングリッド背景 -->
+<div class="cyber-grid-bg" aria-hidden="true"></div>
+<!-- 全画面パーティクルCanvas -->
+<canvas id="fxCanvas"></canvas>
+<!-- 画面フラッシュ＆カットインバナー -->
+<div class="screen-flash" id="screenFlash" aria-hidden="true"></div>
+<div class="cutin-banner" id="cutinBanner" aria-hidden="true">
+  <div class="cutin-text" id="cutinText">⚡虹カットイン!!</div>
+</div>
+
+<div class="cabinet-wrap" id="cabinetWrap">
+  <!-- トップHUD -->
+  <header class="top-hud">
+    <div class="game-logo">🧠⚡ 脳汁バズりルーレット!!</div>
+    <div class="hud-right-group">
+      <span class="best-pill" id="bestScorePill">BEST: 0</span>
+      <button type="button" class="icon-btn" id="soundToggleBtn" onclick="toggleMute()">🔊 SE</button>
+    </div>
+  </header>
+
+  <!-- 残り時間＆脳汁ゲージバー -->
+  <section class="timer-card" aria-label="制限時間とゲージ">
+    <div class="timer-row">
+      <span class="timer-label" id="phaseLabel">25秒ハイテンション勝負</span>
+      <span class="timer-num" id="timeLeftText">25.0s</span>
+    </div>
+    <div class="gauge-track">
+      <div class="gauge-fill time" id="timeBarFill"></div>
+    </div>
+
+    <div class="upgrade-meter-wrap">
+      <div class="upgrade-meter-top">
+        <span>⚡ 即席強化ゲージ（MAXで3択ポン押し）</span>
+        <span id="upgGaugeText">0 / 100</span>
+      </div>
+      <div class="gauge-track" style="height:7px;">
+        <div class="gauge-fill upg" id="upgBarFill"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- メイン液晶（インフレ脳汁スコア・コンボ・高速リール） -->
+  <section class="screen-deck" id="screenDeck">
+    <div class="status-badges" id="statusBadges">
+      <span class="mode-chip" id="modeChip">HYPER ARCADE</span>
+    </div>
+    <div class="dopamine-sub">脳汁バズりスコア（到達再生換算）</div>
+    <div class="score-hero" id="scoreHero">0</div>
+
+    <div class="combo-strip">
+      <span class="combo-val" id="comboText">0 COMBO</span>
+      <span class="mult-val" id="multText">x1.0</span>
+    </div>
+
+    <div class="reels-row">
+      <div class="reel-slot" id="reel0">
+        <div class="reel-emoji">🎰</div>
+        <div class="reel-word">待機中</div>
+      </div>
+      <div class="reel-slot" id="reel1">
+        <div class="reel-emoji">🔥</div>
+        <div class="reel-word">待機中</div>
+      </div>
+      <div class="reel-slot" id="reel2">
+        <div class="reel-emoji">👑</div>
+        <div class="reel-word">待機中</div>
+      </div>
+    </div>
+
+    <div class="event-ticker" id="eventTicker">押せ!! 連打しろ!! 25秒で脳汁限界突破!!</div>
+  </section>
+
+  <!-- RUSH連打ボックス -->
+  <div class="rush-box" id="rushBox">
+    <div class="rush-title">🔥 追撃RUSH発生中!! 連打で倍率ブチ上げ!!</div>
+    <div class="rush-stats">
+      連打数: <span id="rushHitsText">0</span>回 ／ 追撃倍率: <span id="rushMultText">x1.0</span> ／ 残り: <span id="rushTimeText">2.5s</span>
+    </div>
+  </div>
+
+  <!-- 即席アップグレード3択ドック -->
+  <div class="upgrade-dock" id="upgradeDock">
+    <div class="upgrade-dock-title">⚡ ゲージMAX！今すぐ1つポン押し強化！</div>
+    <div class="upgrade-3grid" id="upgrade3Grid"></div>
+  </div>
+
+  <!-- 超デカいメインアクションボタン -->
+  <button type="button" class="mega-trigger-btn" id="megaBtn" onclick="handleMegaPress(event)">
+    <span id="megaBtnLabel">25秒勝負スタート!!</span>
+    <span class="mega-sub-hint" id="megaBtnSub">クリック / タップ / SPACEキー連打対応</span>
+  </button>
+
+  <!-- TOP5 ランキングボード -->
+  <section class="ranking-card" aria-label="脳汁ランキング">
+    <div class="ranking-header">
+      <div class="ranking-title-group">
+        <div class="ranking-title">🏆 脳汁バズり TOP5 ランキング</div>
+        <span class="live-pill offline" id="liveStatusBadge">LOCAL</span>
+      </div>
+      <div class="ranking-actions">
+        <button type="button" class="reset-rank-btn" onclick="refreshRankingNow()">更新</button>
+        <button type="button" class="reset-rank-btn" onclick="resetRanking()">リセット</button>
+      </div>
+    </div>
+    <div class="ranking-list" id="rankingList"></div>
+  </section>
+
+  <!-- リザルト画面 -->
+  <section class="result-modal-card" id="resultCard" aria-live="polite">
+    <div class="mode-chip fever" style="display:inline-block; margin-bottom:4px;">25s DOPAMINE REPORT</div>
+    <div class="result-rank-title" id="resultTitle">脳みそ溶けたバズモンスター</div>
+    <div class="result-stats-grid">
+      <div class="r-stat">
+        <div class="r-stat-k">最終脳汁スコア</div>
+        <div class="r-stat-v" id="resScore">0</div>
+      </div>
+      <div class="r-stat">
+        <div class="r-stat-k">脳汁度</div>
+        <div class="r-stat-v" id="resDopamine">0%</div>
+      </div>
+      <div class="r-stat">
+        <div class="r-stat-k">最大コンボ</div>
+        <div class="r-stat-v" id="resMaxCombo">0</div>
+      </div>
+      <div class="r-stat">
+        <div class="r-stat-k">総タップ/連打数</div>
+        <div class="r-stat-v" id="resTaps">0回</div>
+      </div>
+    </div>
+
+    <div class="online-submit-row">
+      <input
+        type="text"
+        id="playerNameInput"
+        class="player-name-input"
+        maxlength="16"
+        placeholder="ランキング表示名（例: ドパガキ太郎）"
+      />
+      <button type="button" class="btn-submit-online" id="submitScoreBtn" onclick="submitFinalScore()">
+        🌐 ランキング送信
+      </button>
+    </div>
+
+    <div class="share-box" id="shareBox"></div>
+
+    <div class="result-btn-row">
+      <button type="button" class="btn-copy-x" onclick="copyShareText()">X用テキストをコピー</button>
+      <a class="btn-open-x" id="xPostLink" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer">Xに投稿を開く</a>
+    </div>
+    <button type="button" class="btn-instant-retry" onclick="startGame()">🔥 1タップ即リトライ！</button>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const STORAGE_BEST_KEY = 'hyper_dopamine_roulette_best_v1';
+const STORAGE_RANK_KEY = 'hyper_dopamine_roulette_rank_v1';
+const STORAGE_NAME_KEY = 'hyper_dopamine_roulette_name_v1';
+const GAME_DURATION = 25.0; // 25秒超短期決戦
+
+const ONLINE_RANKING_CONFIG = {
+  url: 'YOUR_SUPABASE_PROJECT_URL',
+  anonKey: 'YOUR_SUPABASE_ANON_KEY',
+  table: 'dopamine_scores'
+};
+
+const DEFAULT_RANKING = [
+  { name: 'RIVAL-01', title: '限界突破ドパガキ王', score: 18500000, maxCombo: 92, isPlayer: false },
+  { name: 'RIVAL-02', title: '脳みそ溶けたバズモンスター', score: 7800000, maxCombo: 58, isPlayer: false },
+  { name: 'RIVAL-03', title: '脳みそ溶けたバズモンスター', score: 3400000, maxCombo: 41, isPlayer: false },
+  { name: 'RIVAL-04', title: 'アルゴリズム支配者', score: 1250000, maxCombo: 27, isPlayer: false },
+  { name: 'RIVAL-05', title: 'トレンド急上昇ルーキー', score: 420000, maxCombo: 15, isPlayer: false }
+];
+
+const REEL_ITEMS = [
+  { emoji: '🧠', word: '脳汁ドバァ', power: 1.5 },
+  { emoji: '🔥', word: '大炎上バズ', power: 1.7 },
+  { emoji: '👑', word: '神回確定', power: 2.2 },
+  { emoji: '⚡', word: '虹カットイン', power: 2.6 },
+  { emoji: '💎', word: 'ミリオン再生', power: 2.0 },
+  { emoji: '🚀', word: '急上昇1位', power: 1.8 }
+];
+
+const UPGRADE_POOL = [
+  { id: 'base_up', icon: '💥', label: '基礎火力+45%', apply: (s) => { s.basePower *= 1.45; return '💥 基礎火力+45%強化!!'; } },
+  { id: 'combo_up', icon: '🔗', label: 'コンボ倍率UP', apply: (s) => { s.comboMultStep += 0.08; return '🔗 コンボ倍率上昇効率UP!!'; } },
+  { id: 'rush_up', icon: '🔥', label: 'RUSH威力+50%', apply: (s) => { s.rushMultStep += 0.14; s.rushDuration += 0.4; return '🔥 RUSH倍率＆時間強化!!'; } },
+  { id: 'fever_boost', icon: '🌈', label: 'FEVER+3.5秒', apply: (s) => { s.feverTimer += 3.5; s.feverMultBonus += 0.6; return '🌈 FEVER時間延長＆倍率UP!!'; } },
+  { id: 'time_add', icon: '⏱️', label: '残り時間+2.5s', apply: (s) => { s.timeLeft = Math.min(GAME_DURATION + 8, s.timeLeft + 2.5); return '⏱️ 残り時間 +2.5秒延長!!'; } },
+  { id: 'jackpot_burst', icon: '🎰', label: '即座に脳汁爆発', apply: (s) => { addScore(180000 * s.mult); triggerCutin('🎰 強化バースト発動!!'); return '🎰 強化バーストで大量加算!!'; } }
+];
+
+/* =========================================================
+   リアルタイム オンラインランキング クライアント（Supabase）
+   ========================================================= */
+class RealtimeRankingClient {
+  constructor(cfg) {
+    this.cfg = cfg;
+    this.client = null;
+    this.channel = null;
+    this.online = false;
+    this.lastRunResult = null;
+    this.submittedForCurrentRun = false;
+  }
+
+  isConfigured() {
+    return (
+      typeof window.supabase !== 'undefined' &&
+      this.cfg.url &&
+      this.cfg.anonKey &&
+      !this.cfg.url.includes('YOUR_SUPABASE_PROJECT_URL') &&
+      !this.cfg.anonKey.includes('YOUR_SUPABASE_ANON_KEY')
+    );
+  }
+
+  async init() {
+    if (!this.isConfigured()) {
+      this.setOnlineBadge(false, 'LOCAL');
+      return;
+    }
+    try {
+      this.client = window.supabase.createClient(this.cfg.url, this.cfg.anonKey);
+      await this.fetchTopScores();
+      this.subscribeRealtime();
+    } catch (_) {
+      this.setOnlineBadge(false, 'OFFLINE');
+    }
+  }
+
+  setOnlineBadge(isLive, labelText) {
+    this.online = isLive;
+    const badge = document.getElementById('liveStatusBadge');
+    if (!badge) return;
+    badge.textContent = labelText;
+    badge.classList.toggle('offline', !isLive);
+  }
+
+  async fetchTopScores() {
+    if (!this.client) return null;
+    const { data, error } = await this.client
+      .from(this.cfg.table)
+      .select('id, player_name, title, score, max_combo, created_at')
+      .order('score', { ascending: false })
+      .limit(5);
+
+    if (error) {
+      this.setOnlineBadge(false, 'OFFLINE');
+      return null;
+    }
+
+    this.setOnlineBadge(true, 'LIVE SYNC');
+    return (data || []).map((row) => ({
+      name: row.player_name,
+      title: row.title,
+      score: Number(row.score) || 0,
+      maxCombo: Number(row.max_combo) || 0,
+      isPlayer: false
+    }));
+  }
+
+  subscribeRealtime() {
+    if (!this.client || this.channel) return;
+    this.channel = this.client
+      .channel('public:' + this.cfg.table)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: this.cfg.table },
+        async () => {
+          const rows = await this.fetchTopScores();
+          if (rows && rows.length > 0) {
+            renderRanking(rows);
+          }
+        }
+      )
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          this.setOnlineBadge(true, 'LIVE SYNC');
+        }
+      });
+  }
+
+  async submitScore(entry) {
+    if (!this.client || !this.online) {
+      return { ok: false, reason: 'offline' };
+    }
+    const cleanName = (entry.name || 'YOU').trim().slice(0, 16) || 'YOU';
+    const { error } = await this.client.from(this.cfg.table).insert({
+      player_name: cleanName,
+      title: entry.title,
+      score: Math.floor(entry.score),
+      max_combo: Math.floor(entry.maxCombo)
+    });
+
+    if (error) {
+      return { ok: false, reason: 'error' };
+    }
+
+    const rows = await this.fetchTopScores();
+    if (rows) renderRanking(rows);
+    return { ok: true, name: cleanName };
+  }
+}
+
+const rankingClient = new RealtimeRankingClient(ONLINE_RANKING_CONFIG);
+
+/* =========================================================
+   Web Audio API サウンドエンジン
+   ========================================================= */
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.bgmTimer = null;
+    this.step = 0;
+  }
+
+  ensureContext() {
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          this.ctx = new AudioCtx();
+        }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    } catch (_) {}
+    return this.ctx;
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    const btn = document.getElementById('soundToggleBtn');
+    if (btn) {
+      btn.textContent = this.muted ? '🔇 MUTE' : '🔊 SE';
+      btn.classList.toggle('off', this.muted);
+    }
+    if (this.muted) {
+      this.stopBgm();
+    } else {
+      this.ensureContext();
+      if (gameState.phase === 'playing') {
+        this.startBgm();
+      }
+      this.playTone(660, 0.08, 'triangle', 0.12);
+    }
+  }
+
+  startBgm() {
+    this.stopBgm();
+    if (this.muted) return;
+    const pattern = [261.63, 329.63, 392.0, 523.25, 440.0, 392.0, 523.25, 659.25];
+    this.bgmTimer = setInterval(() => {
+      if (this.muted || gameState.phase !== 'playing') return;
+      const note = pattern[this.step % pattern.length];
+      const boost = gameState.feverTimer > 0 ? 1.25 : 1.0;
+      this.playTone(note * boost, 0.09, 'triangle', 0.045);
+      this.step++;
+    }, 150);
+  }
+
+  stopBgm() {
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  playTone(freq, duration = 0.1, type = 'sine', gainVal = 0.14, endFreq = null, delay = 0) {
+    if (this.muted) return;
+    try {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      }
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (_) {}
+  }
+
+  playTap(combo = 1, isRush = false) {
+    const pitchBoost = Math.min(420, combo * 6);
+    const base = isRush ? 520 : 320;
+    this.playTone(base + pitchBoost, 0.065, isRush ? 'sawtooth' : 'triangle', 0.11, (base + pitchBoost) * 1.45);
+  }
+
+  playReelTick(index = 0) {
+    this.playTone(760 + index * 140, 0.035, 'square', 0.045, 420);
+  }
+
+  playReelStop(index = 0) {
+    this.playTone(240 + index * 90, 0.09, 'triangle', 0.12, 120);
+  }
+
+  playHit(tier = 'normal') {
+    if (tier === 'rainbow') {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((n, idx) => {
+        this.playTone(n, 0.18, 'triangle', 0.14, n * 1.02, idx * 0.055);
+      });
+    } else if (tier === 'triple') {
+      const notes = [440, 554.37, 659.25, 880];
+      notes.forEach((n, idx) => {
+        this.playTone(n, 0.13, 'sawtooth', 0.09, null, idx * 0.045);
+      });
+    } else {
+      this.playTone(587.33, 0.09, 'sine', 0.11, 880);
+    }
+  }
+
+  playRushStart() {
+    [330, 440, 660, 880].forEach((f, i) => {
+      this.playTone(f, 0.11, 'sawtooth', 0.12, f * 1.2, i * 0.04);
+    });
+  }
+
+  playFeverStart() {
+    const chord = [523.25, 659.25, 783.99, 1046.5, 1567.98];
+    chord.forEach((f, i) => {
+      this.playTone(f, 0.24, 'triangle', 0.15, f * 1.05, i * 0.06);
+    });
+  }
+
+  playUpgrade() {
+    [493.88, 659.25, 987.77].forEach((f, i) => {
+      this.playTone(f, 0.12, 'sine', 0.13, null, i * 0.05);
+    });
+  }
+
+  playTickUrgent() {
+    this.playTone(980, 0.07, 'square', 0.08, 720);
+  }
+
+  playGameOver() {
+    this.stopBgm();
+    const endNotes = [659.25, 587.33, 523.25, 783.99];
+    endNotes.forEach((f, i) => {
+      this.playTone(f, 0.18, 'triangle', 0.14, null, i * 0.08);
+    });
+  }
+}
+
+const sound = new SoundEngine();
+
+/* =========================================================
+   パーティクル演出
+   ========================================================= */
+const fxCanvas = document.getElementById('fxCanvas');
+const fxCtx = fxCanvas.getContext('2d');
+let particles = [];
+
+function resizeFxCanvas() {
+  fxCanvas.width = window.innerWidth;
+  fxCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeFxCanvas);
+resizeFxCanvas();
+
+function spawnParticles(x, y, count = 14, colors = ['#ff1e8a', '#00f5ff', '#ffe600', '#00ff88']) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2.5 + Math.random() * 8;
+    particles.push({
+      x: x || fxCanvas.width * 0.5,
+      y: y || fxCanvas.height * 0.55,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 2,
+      size: 4 + Math.random() * 6,
+      color: colors[i % colors.length],
+      alpha: 1,
+      decay: 0.022 + Math.random() * 0.02
+    });
+  }
+}
+
+function renderParticles() {
+  fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.25;
+    p.alpha -= p.decay;
+    if (p.alpha <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+    fxCtx.save();
+    fxCtx.globalAlpha = Math.max(0, p.alpha);
+    fxCtx.fillStyle = p.color;
+    fxCtx.beginPath();
+    fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    fxCtx.fill();
+    fxCtx.restore();
+  }
+  requestAnimationFrame(renderParticles);
+}
+requestAnimationFrame(renderParticles);
+
+/* =========================================================
+   ゲーム状態管理
+   ========================================================= */
+const gameState = {
+  phase: 'idle', // 'idle' | 'playing' | 'result'
+  timeLeft: GAME_DURATION,
+  score: 0,
+  bestScore: Number(localStorage.getItem(STORAGE_BEST_KEY) || 0),
+  combo: 0,
+  maxCombo: 0,
+  comboDecayTimer: 0,
+  comboMultStep: 0.12,
+  mult: 1.0,
+  basePower: 12000,
+  taps: 0,
+  upgGauge: 0,
+  upgMax: 100,
+  pendingUpgrades: null,
+  rushActive: false,
+  rushTimer: 0,
+  rushDuration: 2.5,
+  rushHits: 0,
+  rushMultStep: 0.25,
+  feverTimer: 0,
+  feverMultBonus: 1.5,
+  reelSpinTimer: 0,
+  lastUrgentSec: 99,
+  lastTickTs: 0
+};
+
+let rafId = null;
+let toastTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function triggerShake(type = 'micro') {
+  const wrap = document.getElementById('cabinetWrap');
+  if (!wrap) return;
+  wrap.classList.remove('shake-micro', 'shake-heavy', 'shake-rush');
+  void wrap.offsetWidth;
+  if (type === 'micro') wrap.classList.add('shake-micro');
+  else if (type === 'heavy') wrap.classList.add('shake-heavy');
+  else if (type === 'rush') wrap.classList.add('shake-rush');
+}
+
+function triggerFlash() {
+  const flash = document.getElementById('screenFlash');
+  if (!flash) return;
+  flash.classList.remove('fire');
+  void flash.offsetWidth;
+  flash.classList.add('fire');
+}
+
+function triggerCutin(text) {
+  const banner = document.getElementById('cutinBanner');
+  const textEl = document.getElementById('cutinText');
+  if (!banner || !textEl) return;
+  textEl.textContent = text;
+  banner.classList.remove('show');
+  void banner.offsetWidth;
+  banner.classList.add('show');
+  setTimeout(() => banner.classList.remove('show'), 780);
+}
+
+function addScore(amount) {
+  const added = Math.max(0, Math.floor(amount));
+  gameState.score += added;
+  if (gameState.score > gameState.bestScore) {
+    gameState.bestScore = gameState.score;
+    localStorage.setItem(STORAGE_BEST_KEY, String(gameState.bestScore));
+  }
+  return added;
+}
+
+function computeMultiplier() {
+  let m = 1.0 + gameState.combo * gameState.comboMultStep;
+  if (gameState.feverTimer > 0) {
+    m += gameState.feverMultBonus;
+  }
+  if (gameState.rushActive) {
+    m += gameState.rushHits * gameState.rushMultStep;
+  }
+  gameState.mult = Number(m.toFixed(1));
+  return gameState.mult;
+}
+
+function setEventTicker(msg) {
+  const el = document.getElementById('eventTicker');
+  if (el) el.textContent = msg;
+}
+
+function spinReelsBurst(forceJackpot = false) {
+  const slots = [0, 1, 2].map((i) => document.getElementById('reel' + i));
+  const picks = [];
+
+  for (let i = 0; i < 3; i++) {
+    const item = forceJackpot
+      ? REEL_ITEMS[3] // ⚡虹カットイン
+      : REEL_ITEMS[Math.floor(Math.random() * REEL_ITEMS.length)];
+    picks.push(item);
+    sound.playReelTick(i);
+
+    const slot = slots[i];
+    if (slot) {
+      slot.classList.add('spinning');
+      slot.classList.remove('hit');
+      slot.innerHTML = `<div class="reel-emoji">${item.emoji}</div><div class="reel-word">${item.word}</div>`;
+    }
+  }
+
+  setTimeout(() => {
+    const allSame = picks[0].word === picks[1].word && picks[1].word === picks[2].word;
+    const isRainbow = picks.some((p) => p.emoji === '⚡') && allSame;
+
+    slots.forEach((slot, idx) => {
+      if (!slot) return;
+      slot.classList.remove('spinning');
+      if (allSame) slot.classList.add('hit');
+      sound.playReelStop(idx);
+    });
+
+    if (isRainbow) {
+      gameState.feverTimer = Math.max(gameState.feverTimer, 5.0);
+      const bonus = gameState.basePower * 12 * computeMultiplier();
+      addScore(bonus);
+      triggerFlash();
+      triggerShake('heavy');
+      triggerCutin('🌈⚡ 虹3連確定!! FEVER突入!!');
+      sound.playHit('rainbow');
+      sound.playFeverStart();
+      spawnParticles(window.innerWidth * 0.5, window.innerHeight * 0.45, 36);
+      setEventTicker(`🌈 虹3連!! +${Math.floor(bonus).toLocaleString()} 脳汁爆発!!`);
+    } else if (allSame) {
+      const bonus = gameState.basePower * picks[0].power * 4 * computeMultiplier();
+      addScore(bonus);
+      gameState.upgGauge = Math.min(gameState.upgMax, gameState.upgGauge + 35);
+      triggerFlash();
+      triggerShake('heavy');
+      triggerCutin(`🔥 ${picks[0].word} 3連揃い!!`);
+      sound.playHit('triple');
+      spawnParticles(window.innerWidth * 0.5, window.innerHeight * 0.45, 24);
+      setEventTicker(`🔥 3連揃い「${picks[0].word}」!! +${Math.floor(bonus).toLocaleString()}`);
+    } else {
+      const avgPower = (picks[0].power + picks[1].power + picks[2].power) / 3;
+      const bonus = gameState.basePower * avgPower * 0.7 * computeMultiplier();
+      addScore(bonus);
+      sound.playHit('normal');
+      setEventTicker(`🎰 リールヒット!! +${Math.floor(bonus).toLocaleString()}`);
+    }
+
+    updateHud();
+  }, 140);
+}
+
+function startRush() {
+  if (gameState.rushActive || gameState.phase !== 'playing') return;
+  gameState.rushActive = true;
+  gameState.rushTimer = gameState.rushDuration;
+  gameState.rushHits = 0;
+  sound.playRushStart();
+  triggerCutin('🔥 追撃RUSH!! 連打しろ!!');
+  document.getElementById('rushBox')?.classList.add('active');
+  document.getElementById('megaBtn')?.classList.add('rush-mode');
+  setEventTicker('🔥 追撃RUSH発生中!! ボタン＆SPACEを限界連打!!');
+}
+
+function endRush() {
+  if (!gameState.rushActive) return;
+  const rushBonus = gameState.rushHits * gameState.basePower * 0.9 * gameState.mult;
+  if (rushBonus > 0) {
+    addScore(rushBonus);
+    setEventTicker(`🔥 RUSHフィニッシュ!! ${gameState.rushHits}連打で +${Math.floor(rushBonus).toLocaleString()}!!`);
+  }
+  gameState.rushActive = false;
+  gameState.rushTimer = 0;
+  gameState.rushHits = 0;
+  document.getElementById('rushBox')?.classList.remove('active');
+  document.getElementById('megaBtn')?.classList.remove('rush-mode');
+}
+
+function openUpgradeChoices() {
+  if (gameState.pendingUpgrades) return;
+  const shuffled = [...UPGRADE_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+  gameState.pendingUpgrades = shuffled;
+
+  const grid = document.getElementById('upgrade3Grid');
+  const dock = document.getElementById('upgradeDock');
+  if (!grid || !dock) return;
+
+  grid.innerHTML = '';
+  shuffled.forEach((upg, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'upg-pick-btn';
+    btn.innerHTML = `<span style="font-size:16px;">${upg.icon}</span><span>${upg.label}</span>`;
+    btn.onclick = () => applyUpgradeChoice(idx);
+    grid.appendChild(btn);
+  });
+
+  dock.classList.add('show');
+  sound.playUpgrade();
+}
+
+function applyUpgradeChoice(index) {
+  if (!gameState.pendingUpgrades) return;
+  const chosen = gameState.pendingUpgrades[index];
+  gameState.pendingUpgrades = null;
+  gameState.upgGauge = 0;
+
+  document.getElementById('upgradeDock')?.classList.remove('show');
+  if (chosen) {
+    const msg = chosen.apply(gameState);
+    setEventTicker(msg);
+    sound.playUpgrade();
+    spawnParticles(window.innerWidth * 0.5, window.innerHeight * 0.5, 20, ['#00f5ff', '#b537ff', '#ffe600']);
+  }
+  updateHud();
+}
+
+/* =========================================================
+   ゲーム開始・タップ連打処理
+   ========================================================= */
+function startGame() {
+  sound.ensureContext();
+  stopLoop();
+
+  gameState.phase = 'playing';
+  gameState.timeLeft = GAME_DURATION;
+  gameState.score = 0;
+  gameState.combo = 0;
+  gameState.maxCombo = 0;
+  gameState.comboDecayTimer = 0;
+  gameState.comboMultStep = 0.12;
+  gameState.mult = 1.0;
+  gameState.basePower = 12000;
+  gameState.taps = 0;
+  gameState.upgGauge = 0;
+  gameState.pendingUpgrades = null;
+  gameState.rushActive = false;
+  gameState.rushTimer = 0;
+  gameState.rushDuration = 2.5;
+  gameState.rushHits = 0;
+  gameState.rushMultStep = 0.25;
+  gameState.feverTimer = 0;
+  gameState.feverMultBonus = 1.5;
+  gameState.lastUrgentSec = 99;
+  gameState.lastTickTs = performance.now();
+
+  rankingClient.submittedForCurrentRun = false;
+  document.getElementById('resultCard')?.classList.remove('show');
+  document.getElementById('upgradeDock')?.classList.remove('show');
+  document.getElementById('rushBox')?.classList.remove('active');
+  document.getElementById('megaBtn')?.classList.remove('rush-mode');
+  document.body.classList.remove('fever-mode');
+
+  setEventTicker('🔥 スタート!! 押しまくれ!! リール＆RUSHで脳汁噴射!!');
+  triggerCutin('25秒 脳汁バズり勝負スタート!!');
+  sound.playHit('triple');
+  sound.startBgm();
+  updateHud();
+
+  rafId = requestAnimationFrame(gameLoop);
+}
+
+function handleMegaPress(event) {
+  if (event && typeof event.preventDefault === 'function') {
+    event.preventDefault();
+  }
+  sound.ensureContext();
+
+  if (gameState.phase !== 'playing') {
+    startGame();
+    return;
+  }
+
+  gameState.taps += 1;
+  gameState.combo += 1;
+  if (gameState.combo > gameState.maxCombo) {
+    gameState.maxCombo = gameState.combo;
+  }
+  gameState.comboDecayTimer = 1.45;
+
+  if (gameState.rushActive) {
+    gameState.rushHits += 1;
+  }
+
+  const mult = computeMultiplier();
+  const tapGain = gameState.basePower * mult * (gameState.rushActive ? 1.45 : 1.0);
+  addScore(tapGain);
+
+  // 強化ゲージ加算（MAX到達で3択強化出現）
+  if (!gameState.pendingUpgrades) {
+    gameState.upgGauge = Math.min(gameState.upgMax, gameState.upgGauge + (gameState.rushActive ? 11 : 7));
+    if (gameState.upgGauge >= gameState.upgMax) {
+      openUpgradeChoices();
+    }
+  }
+
+  // 一定間隔で3連リール回転
+  if (gameState.taps % 5 === 0) {
+    spinReelsBurst(false);
+  }
+
+  // 一定コンボで追撃RUSH発動
+  if (!gameState.rushActive && gameState.combo > 0 && gameState.combo % 18 === 0) {
+    startRush();
+  }
+
+  sound.playTap(gameState.combo, gameState.rushActive);
+  triggerShake(gameState.rushActive ? 'rush' : 'micro');
+
+  const px = (event && typeof event.clientX === 'number' && event.clientX > 0)
+    ? event.clientX
+    : window.innerWidth * 0.5;
+  const py = (event && typeof event.clientY === 'number' && event.clientY > 0)
+    ? event.clientY
+    : window.innerHeight * 0.65;
+  spawnParticles(px, py, gameState.rushActive ? 14 : 7);
+
+  updateHud();
+}
+
+function gameLoop(now) {
+  if (gameState.phase !== 'playing') return;
+
+  const dt = Math.min(0.1, Math.max(0.001, (now - gameState.lastTickTs) / 1000));
+  gameState.lastTickTs = now;
+
+  gameState.timeLeft = Math.max(0, gameState.timeLeft - dt);
+
+  if (gameState.combo > 0) {
+    gameState.comboDecayTimer -= dt;
+    if (gameState.comboDecayTimer <= 0) {
+      gameState.combo = 0;
+      gameState.comboDecayTimer = 0;
+    }
+  }
+
+  if (gameState.feverTimer > 0) {
+    gameState.feverTimer = Math.max(0, gameState.feverTimer - dt);
+  }
+
+  if (gameState.rushActive) {
+    gameState.rushTimer -= dt;
+    if (gameState.rushTimer <= 0) {
+      endRush();
+    }
+  }
+
+  const secCeil = Math.ceil(gameState.timeLeft);
+  if (secCeil <= 5 && secCeil > 0 && secCeil !== gameState.lastUrgentSec) {
+    gameState.lastUrgentSec = secCeil;
+    sound.playTickUrgent();
+  }
+
+  computeMultiplier();
+  updateHud();
+
+  if (gameState.timeLeft <= 0) {
+    finishGame();
+    return;
+  }
+
+  rafId = requestAnimationFrame(gameLoop);
+}
+
+function stopLoop() {
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+}
+
+function getRankTitle(score) {
+  if (score >= 15000000) return '限界突破ドパガキ王';
+  if (score >= 5000000) return '脳みそ溶けたバズモンスター';
+  if (score >= 1500000) return 'アルゴリズム支配者';
+  if (score >= 400000) return 'トレンド急上昇ルーキー';
+  return '脳汁チャージ見習い';
+}
+
+function finishGame() {
+  stopLoop();
+  if (gameState.rushActive) {
+    endRush();
+  }
+  gameState.phase = 'result';
+  gameState.feverTimer = 0;
+  document.body.classList.remove('fever-mode');
+  sound.playGameOver();
+  triggerFlash();
+  spawnParticles(window.innerWidth * 0.5, window.innerHeight * 0.4, 42);
+
+  const title = getRankTitle(gameState.score);
+  const dopaminePct = Math.min(999, Math.max(12, Math.round(Math.log10(Math.max(10, gameState.score)) * 28)));
+
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resScore').textContent = Math.floor(gameState.score).toLocaleString();
+  document.getElementById('resDopamine').textContent = `${dopaminePct}%`;
+  document.getElementById('resMaxCombo').textContent = `${gameState.maxCombo} COMBO`;
+  document.getElementById('resTaps').textContent = `${gameState.taps}回`;
+
+  const savedName = localStorage.getItem(STORAGE_NAME_KEY) || '';
+  const nameInput = document.getElementById('playerNameInput');
+  if (nameInput && !nameInput.value && savedName) {
+    nameInput.value = savedName;
+  }
+
+  const submitBtn = document.getElementById('submitScoreBtn');
+  if (submitBtn) submitBtn.disabled = false;
+
+  rankingClient.lastRunResult = {
+    name: (nameInput && nameInput.value.trim()) || savedName || 'YOU',
+    title,
+    score: Math.floor(gameState.score),
+    maxCombo: gameState.maxCombo
+  };
+
+  saveLocalScore(rankingClient.lastRunResult);
+  updateShareBox(rankingClient.lastRunResult);
+  updateHud();
+
+  const resultCard = document.getElementById('resultCard');
+  if (resultCard) {
+    resultCard.classList.add('show');
+    resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function updateShareBox(res) {
+  const shareText = [
+    `🧠⚡ 脳汁バズりルーレット!!（25秒勝負）`,
+    `称号: ${res.title}`,
+    `スコア: ${res.score.toLocaleString()} / 最大${res.maxCombo}コンボ`,
+    `#脳汁バズりルーレット`
+  ].join('\n');
+
+  const box = document.getElementById('shareBox');
+  if (box) box.textContent = shareText;
+
+  const link = document.getElementById('xPostLink');
+  if (link) {
+    link.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText);
+  }
+}
+
+function copyShareText() {
+  const box = document.getElementById('shareBox');
+  const txt = box ? box.textContent : '';
+  if (!txt) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('📋 X用テキストをコピーしました！')).catch(() => showToast('コピーできませんでした'));
+  } else {
+    showToast('コピーできませんでした');
+  }
+}
+
+/* =========================================================
+   ランキング管理（ローカル＋任意Supabase）
+   ========================================================= */
+function loadLocalRanking() {
+  try {
+    const raw = localStorage.getItem(STORAGE_RANK_KEY);
+    if (!raw) return [...DEFAULT_RANKING];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) return [...DEFAULT_RANKING];
+    return parsed;
+  } catch (_) {
+    return [...DEFAULT_RANKING];
+  }
+}
+
+function saveLocalScore(entry) {
+  const list = loadLocalRanking();
+  list.push({
+    name: entry.name || 'YOU',
+    title: entry.title,
+    score: entry.score,
+    maxCombo: entry.maxCombo,
+    isPlayer: true
+  });
+  list.sort((a, b) => b.score - a.score);
+  const top5 = list.slice(0, 5);
+  localStorage.setItem(STORAGE_RANK_KEY, JSON.stringify(top5));
+  renderRanking(top5);
+}
+
+function renderRanking(rows) {
+  const listEl = document.getElementById('rankingList');
+  if (!listEl) return;
+  const data = (rows && rows.length > 0 ? rows : loadLocalRanking())
+    .slice()
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+
+  const medals = ['🥇', '🥈', '🥉', '4位', '5位'];
+  listEl.innerHTML = data.map((row, idx) => {
+    const safeName = String(row.name || 'PLAYER').replace(/</g, '&lt;');
+    const safeTitle = String(row.title || '').replace(/</g, '&lt;');
+    return `
+      <div class="rank-row ${row.isPlayer ? 'is-player' : ''}">
+        <div class="rank-medal">${medals[idx] || (idx + 1) + '位'}</div>
+        <div class="rank-meta">
+          <div class="rank-name-line">
+            <span>${safeName}</span>
+            ${row.isPlayer ? '<span class="you-tag">YOU</span>' : ''}
+          </div>
+          <div class="rank-sub">${safeTitle} · MAX ${Number(row.maxCombo || 0)} COMBO</div>
+        </div>
+        <div class="rank-score">${Number(row.score || 0).toLocaleString()}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function refreshRankingNow() {
+  const onlineRows = await rankingClient.fetchTopScores();
+  if (onlineRows && onlineRows.length > 0) {
+    renderRanking(onlineRows);
+    showToast('🌐 オンラインランキングを更新しました');
+  } else {
+    renderRanking(loadLocalRanking());
+    showToast('📊 ローカルランキングを表示中');
+  }
+}
+
+function resetRanking() {
+  localStorage.removeItem(STORAGE_RANK_KEY);
+  renderRanking([...DEFAULT_RANKING]);
+  showToast('ランキングを初期状態に戻しました');
+}
+
+async function submitFinalScore() {
+  const input = document.getElementById('playerNameInput');
+  const btn = document.getElementById('submitScoreBtn');
+  const rawName = (input && input.value.trim()) || localStorage.getItem(STORAGE_NAME_KEY) || 'YOU';
+  localStorage.setItem(STORAGE_NAME_KEY, rawName);
+
+  const payload = {
+    name: rawName,
+    title: rankingClient.lastRunResult ? rankingClient.lastRunResult.title : getRankTitle(gameState.score),
+    score: rankingClient.lastRunResult ? rankingClient.lastRunResult.score : Math.floor(gameState.score),
+    maxCombo: rankingClient.lastRunResult ? rankingClient.lastRunResult.maxCombo : gameState.maxCombo
+  };
+
+  saveLocalScore(payload);
+  updateShareBox(payload);
+
+  const res = await rankingClient.submitScore(payload);
+  if (res.ok) {
+    rankingClient.submittedForCurrentRun = true;
+    if (btn) btn.disabled = true;
+    showToast('🌐 オンラインランキングに送信完了！');
+  } else {
+    showToast('📱 ローカルランキングに記録しました');
+  }
+}
+
+/* =========================================================
+   HUD更新・キーボード連打・初期化
+   ========================================================= */
+function updateHud() {
+  document.getElementById('bestScorePill').textContent = `BEST: ${Math.floor(gameState.bestScore).toLocaleString()}`;
+  document.getElementById('scoreHero').textContent = Math.floor(gameState.score).toLocaleString();
+  document.getElementById('comboText').textContent = `${gameState.combo} COMBO`;
+  document.getElementById('multText').textContent = `x${gameState.mult.toFixed(1)}`;
+
+  const timeEl = document.getElementById('timeLeftText');
+  timeEl.textContent = `${gameState.timeLeft.toFixed(1)}s`;
+  timeEl.classList.toggle('urgent', gameState.phase === 'playing' && gameState.timeLeft <= 5.0);
+
+  const pct = Math.max(0, Math.min(100, (gameState.timeLeft / GAME_DURATION) * 100));
+  document.getElementById('timeBarFill').style.width = `${pct}%`;
+
+  const upgPct = Math.max(0, Math.min(100, (gameState.upgGauge / gameState.upgMax) * 100));
+  document.getElementById('upgBarFill').style.width = `${upgPct}%`;
+  document.getElementById('upgGaugeText').textContent = `${Math.floor(gameState.upgGauge)} / ${gameState.upgMax}`;
+
+  const isFever = gameState.feverTimer > 0;
+  document.body.classList.toggle('fever-mode', isFever);
+
+  const badges = document.getElementById('statusBadges');
+  if (badges) {
+    const chips = ['<span class="mode-chip">HYPER ARCADE</span>'];
+    if (isFever) chips.push(`<span class="mode-chip fever">🌈 FEVER ${gameState.feverTimer.toFixed(1)}s</span>`);
+    if (gameState.rushActive) chips.push('<span class="mode-chip rush">🔥 RUSH</span>');
+    badges.innerHTML = chips.join('');
+  }
+
+  if (gameState.rushActive) {
+    document.getElementById('rushHitsText').textContent = String(gameState.rushHits);
+    document.getElementById('rushMultText').textContent = `x${(1 + gameState.rushHits * gameState.rushMultStep).toFixed(1)}`;
+    document.getElementById('rushTimeText').textContent = `${Math.max(0, gameState.rushTimer).toFixed(1)}s`;
+  }
+
+  const btnLabel = document.getElementById('megaBtnLabel');
+  const btnSub = document.getElementById('megaBtnSub');
+  if (btnLabel && btnSub) {
+    if (gameState.phase === 'playing') {
+      btnLabel.textContent = gameState.rushActive ? '🔥 追撃RUSH連打しろ!!' : '🧠 押せ!! 脳汁連打!!';
+      btnSub.textContent = `タップ / クリック / SPACE（現在 x${gameState.mult.toFixed(1)}）`;
+    } else if (gameState.phase === 'result') {
+      btnLabel.textContent = '🔥 もう1回25秒勝負する!!';
+      btnSub.textContent = 'タップ / クリック / SPACEで即スタート';
+    } else {
+      btnLabel.textContent = '25秒勝負スタート!!';
+      btnSub.textContent = 'クリック / タップ / SPACEキー連打対応';
+    }
+  }
+}
+
+function toggleMute() {
+  sound.toggleMute();
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+    e.preventDefault();
+    if (e.repeat && gameState.phase !== 'playing') return;
+    handleMegaPress(e);
+  }
+});
+
+// 初期描画＆オンラインランキング初期化
+renderRanking(loadLocalRanking());
+updateHud();
+rankingClient.init().then(async () => {
+  const rows = await rankingClient.fetchTopScores();
+  if (rows && rows.length > 0) {
+    renderRanking(rows);
+  }
+});
+</script>
+</body>
+</html>
